@@ -23,6 +23,18 @@
           "backgroundColor": "#0C1117"
         }
       ]
-    ]
+    ],
+    "owner": "lunar-development-84",
+    "extra": {
+      "eas": {
+        "projectId": "0d7f1652-be8e-4f09-bb75-e9745ebc654c"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/0d7f1652-be8e-4f09-bb75-e9745ebc654c"
+    }
   }
 }
