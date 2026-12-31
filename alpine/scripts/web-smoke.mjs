@@ -66,6 +66,13 @@ try {
         await frame.locator('.result').first().click();
         await frame.locator('#detail-title').waitFor();
         assert.ok((await frame.locator('#detail-title').textContent()).length>0);
+        const expectedWarning = kind === 'marker'
+          ? 'Mapped information only · availability unverified.'
+          : 'Live opening status unknown. Follow resort signs.';
+        await frame.locator('#detail-warning').waitFor({state:'visible'});
+        assert.equal(await frame.locator('#detail-warning').textContent(), expectedWarning, kind + ' availability warning');
+        assert.equal(await frame.locator('#detail-kind').textContent(),
+          kind === 'piste' ? 'Piste' : kind === 'lift' ? 'Ski lift' : 'Resort marker');
         await frame.getByRole('button',{name:'Close feature details'}).click();
       }
       await frame.getByRole('button',{name:'All',exact:true}).click();
