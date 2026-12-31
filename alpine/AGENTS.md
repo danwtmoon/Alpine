@@ -1,0 +1,9 @@
+# Alpine contributor instructions
+
+Follow the owner's ten-stage plan in `docs/ROADMAP.md`. Stage 1 is the only currently authorized implementation. Do not install or implement Stage 2 maps (or any later feature) until the owner explicitly approves that stage.
+
+Before each stage, review README, existing source, test results, environment, dependencies, licenses and hardware/service constraints. Explain major architectural changes and obtain approval before making them. Keep the app runnable and the lockfile current. Add tests for calculations and data persistence; run available checks and fix failures before proposing the next stage. Record deferred physical-device checks honestly.
+
+No invented GPS, workout, map, piste/lift status, or friend data may be represented as real. All permission-requiring capabilities are opt-in. No user locations or credentials in source, logs, tests or exports used as fixtures. Never add paid services or download geographic data without checking license and cost. Preserve custom native targets before regenerating an Expo native project.
+
+Run `npm run check`, `npm run build:web`, `npm run build:ios`, and `npm run test:web` when practical. Document any failures, environment restrictions and pending real-device validation in `docs/TESTING.md`. Do not claim a bundle export is a signed or installed native app.

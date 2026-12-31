@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Alpine",
+    "slug": "alpine",
+    "version": "0.1.0",
+    "scheme": "alpine",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0C1117",
+    "ios": {
+      "bundleIdentifier": "com.danmoon.alpine",
+      "supportsTablet": false
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-splash-screen", { "backgroundColor": "#0C1117" }]
+    ]
+  }
+}
