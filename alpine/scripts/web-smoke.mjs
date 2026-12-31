@@ -85,10 +85,17 @@ try {
       assert.ok(target && target.height >= 44 && target.width >= 44, label + ' tab target too small');
       const tabLabel = await tab.getByText(route === 'index' ? 'Map' : label, { exact: true }).boundingBox();
       assert.ok(tabLabel && tabLabel.y + tabLabel.height <= viewport.height + 1, label + ' tab label outside viewport');
-      await tab.click();
+      const expectedPath = route === 'index' ? '/' : '/' + route;
+      // Expo Router can keep a previously visited screen mounted during an
+      // asynchronous transition (especially while the large resort map loads).
+      // Wait for the URL, not merely a heading that may already exist.
+      await Promise.all([
+        page.waitForURL(url => url.pathname === expectedPath, { timeout: 30000 }),
+        tab.click(),
+      ]);
       await page.getByRole('heading', { name: label, exact: true }).waitFor();
       await page.getByText(message, { exact: true }).waitFor();
-      assert.equal(new URL(page.url()).pathname, route === 'index' ? '/' : '/' + route);
+      assert.equal(new URL(page.url()).pathname, expectedPath);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ' horizontally overflowed');
     }
 
@@ -98,7 +105,10 @@ try {
 
     await page.goto(base + '/does-not-exist');
     await page.getByRole('heading', { name: 'Page not found', exact: true }).waitFor();
-    await page.getByText('Return to map', { exact: true }).click();
+    await Promise.all([
+      page.waitForURL(url => url.pathname === '/', { timeout: 30000 }),
+      page.getByText('Return to map', { exact: true }).click(),
+    ]);
     await page.getByRole('heading', { name: pack.resort.name, exact: true }).waitFor();
 
     if (process.env.ALPINE_SCREENSHOT_DIR && viewport.width === 390) {
