@@ -2,16 +2,6 @@ name: Stage 2 iPhone preview
 
 on:
   workflow_dispatch:
-    inputs:
-      expo_account:
-        description: Expo account username (not an email or password)
-        required: true
-        type: string
-      data_run_id:
-        description: Successful Stage 2 OSM extraction workflow run ID
-        default: '53041571760'
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -21,60 +11,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  import-source:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-      - uses: actions/download-artifact@v4
-        with:
-          name: tignes-val-disere-osm
-          run-id: ${{ inputs.data_run_id }}
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/alpine-osm
-      - name: Import approved code and actual licensed resort pack
-        run: |
-          set -euo pipefail
-          version="$(python3 -c 'import json; print(json.load(open("alpine/package.json"))["version"])')"
-          case "$version" in
-          0.1.0)
-            unzip -q Alpine-Stage-2-Deployment.zip -d "$RUNNER_TEMP/alpine-stage2"
-            test -f "$RUNNER_TEMP/alpine-stage2/alpine/app.json"
-            cp -a "$RUNNER_TEMP/alpine-stage2/alpine/." alpine/
-            ;;
-          0.2.0) echo "Preserving existing Stage 2 code";;
-          *) echo "Unexpected source version; refusing to overwrite"; exit 1;;
-          esac
-          test -f "$RUNNER_TEMP/alpine-osm/tignes-val-disere.osm.json"
-          python3 alpine/scripts/import-resort.py "$RUNNER_TEMP/alpine-osm/tignes-val-disere.osm.json"
-          gzip -n -c "$RUNNER_TEMP/alpine-osm/tignes-val-disere.osm.json" > alpine/data/sources/tignes-val-disere.osm.json.gz
-          cp "$RUNNER_TEMP/alpine-osm/tignes-val-disere.overpassql" alpine/data/sources/tignes-val-disere.overpassql
-          python3 - <<'PYDATA' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          from pathlib import Path
-          p=Path("alpine/src/maps/data/tignes-val-disere.json")
-          pack=json.loads(p.read_text())
-          assert pack["source"]["timestamp"] and pack["source"]["license"] == "ODbL 1.0"
-          assert pack["counts"]["piste"] >= 30 and pack["counts"]["lift"] >= 15 and pack["counts"]["marker"] >= 20
-          print("## Imported real OSM resort data")
-          print("Source timestamp: " + pack["source"]["timestamp"])
-          print("Mapped features (segments, not unique runs): " + str(pack["counts"]))
-          print("GeoJSON pack bytes: " + str(p.stat().st_size))
-          PYDATA
-          git add -- alpine
-          if ! git diff --cached --quiet; then
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Import Alpine Stage 2 and dated OSM resort pack"
-            git push origin HEAD:main
-          fi
-
   preview:
-    needs: import-source
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -85,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -111,23 +49,16 @@ jobs:
       - name: Link Expo project for this preview
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EXPO_ACCOUNT: ${{ inputs.expo_account }}
+          EXPO_ACCOUNT: lunar-development-84
         run: |
           set -euo pipefail
           test -n "$EXPO_TOKEN" || { echo "Set EXPO_TOKEN in repository Actions secrets."; exit 1; }
           [[ "$EXPO_ACCOUNT" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "Enter your Expo username, not email."; exit 1; }
-          eas init --account "$EXPO_ACCOUNT" --non-interactive --json > "$RUNNER_TEMP/alpine-project.json"
+          eas project:info --non-interactive
           node - <<'NODE'
-          const fs = require('node:fs');
-          const project = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/alpine-project.json','utf8'));
-          const config = JSON.parse(fs.readFileSync('app.json','utf8'));
-          if (project.projectId !== '0d7f1652-be8e-4f09-bb75-e9745ebc654c' || project.owner !== process.env.EXPO_ACCOUNT) throw new Error('Unexpected Expo project owner or identity');
-          config.expo.runtimeVersion = { policy: 'sdkVersion' };
-          config.expo.updates = { ...config.expo.updates, url: 'https://u.expo.dev/' + project.projectId };
-          fs.writeFileSync('app.json', JSON.stringify(config, null, 2) + '\n');
+          const config = require('./app.json').expo;
+          if (config.owner !== process.env.EXPO_ACCOUNT || config.extra?.eas?.projectId !== '0d7f1652-be8e-4f09-bb75-e9745ebc654c') throw new Error('Unexpected Expo project configuration');
           NODE
-          git add app.json
-          git diff --cached --quiet || git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Temporary Expo Go preview configuration"
       - name: Publish iOS-only Expo Go preview
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -136,7 +67,8 @@ jobs:
           eas update --branch stage2-preview --platform ios --environment preview --message "Alpine 0.2.0 Stage 2 resort maps" --non-interactive --json > "$RUNNER_TEMP/alpine-update.json"
           node - <<'NODE' >> "$GITHUB_STEP_SUMMARY"
           const fs = require('node:fs');
-          const project = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/alpine-project.json','utf8'));
+          const config = JSON.parse(fs.readFileSync('app.json','utf8')).expo;
+          const project = {owner: config.owner, slug: config.slug};
           const updates = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/alpine-update.json','utf8'));
           const update = updates.find(x => x.platform === 'ios');
           if (!update?.id || !update?.group) throw new Error('No iOS update returned');
