@@ -1,6 +1,6 @@
 # Alpine contributor instructions
 
-Follow the owner's ten-stage plan in `docs/ROADMAP.md`. Stage 1 is the only currently authorized implementation. Do not install or implement Stage 2 maps (or any later feature) until the owner explicitly approves that stage.
+Follow the owner's ten-stage plan in `docs/ROADMAP.md`. Stages 1 and 2 are authorized. Do not start Stage 3 or any later stage until the owner explicitly approves Stage 3.
 
 Before each stage, review README, existing source, test results, environment, dependencies, licenses and hardware/service constraints. Explain major architectural changes and obtain approval before making them. Keep the app runnable and the lockfile current. Add tests for calculations and data persistence; run available checks and fix failures before proposing the next stage. Record deferred physical-device checks honestly.
 

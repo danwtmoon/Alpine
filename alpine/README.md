@@ -1,105 +1,57 @@
 # Alpine
 
-Personal ski and snowboard companion for iPhone, with a planned Apple Watch app.
+Personal skiing and snowboarding companion for iPhone; Apple Watch planned.
 
-**Version 0.1.0 · Stage 1: Foundation**
+**0.2.0 · Stage 2: Resort maps**
 
-This is an actual Expo / React Native application, not a design export. It has five working navigation destinations and an original dark UI. The only sample is the example resort name and region, Tignes, Savoie, France; no map, live resort information, workout, GPS point or friend location is simulated.
+The five-tab React Native app now includes a MapLibre map of Tignes–Val d’Isère using a dated, licensed OpenStreetMap regional extract. Pistes, lifts, facilities, place names and context geometry are bundled; browse, zoom, search, filter and select features. No tracked location, route suggestions, or live opening status are provided. An unimported source displays a truthful unavailable state, never fabricated map data.
 
-## Quick start
+## iPhone-only preview
 
-Prerequisites:
+The owner can open the iOS preview in SDK 58-compatible Expo Go, via the update link published by the manual **Stage 2 iPhone preview** GitHub Actions workflow. No local computer required. See [deployment](docs/DEPLOYMENT.md). This is not a signed standalone app.
 
-- Node.js 24 LTS (this project was built with Node 24.24.0), npm 11.
-- An iPhone with an Expo Go version compatible with SDK 58, or a supported iOS simulator on macOS.
-- Internet access for dependency installation; a common local network for development on a phone.
+## Development
 
-Extract the source archive, open a terminal in its `alpine/` directory and run:
-
+Node.js 24 LTS, npm 11, Expo Go compatible with SDK 58 (or macOS/Xcode simulator):
+ 
 ```sh
 npm ci
 npm start
 ```
 
-Open the Expo QR code using the iPhone Camera and launch in Expo Go. If the SDK does not match, consult [Expo Go version compatibility](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/) rather than changing package versions individually. If your phone cannot connect to Metro, confirm both devices are on the same network and the firewall allows the development server. A supported tunnel is an alternative when available.
+Postinstall embeds the pinned MapLibre runtime locally; no CDN or live tile service is required. Use `npm run web` for development web checks, `npm run ios` on a Mac. All package versions are locked. If Expo Go has a different SDK, see [Expo version compatibility](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/).
 
-On a Mac with Xcode and an iOS simulator, run `npm run ios` (or press i in the running Expo CLI). For the development browser preview on any supported machine, use `npm run web`. The web build is for development checks, not the production skiing platform.
-
-The bundle identifier `com.danmoon.alpine` is provisional; choose a unique identifier available to your Apple developer team before signing. No signing setup, API keys, account or paid service is needed to explore Stage 1 in Expo Go. A custom app icon / launch artwork is not included yet.
-
-## iPhone-only cloud preview
-
-See [Stage 1 device preview](docs/DEPLOYMENT.md) for the GitHub Actions and Expo Go workflow. No computer is needed for the owner to open a published preview. A matching Expo Go SDK is required.
-
-## Checks
+### Checks
 
 ```sh
-npm run typecheck        # strict TypeScript
-npm test                 # foundational unit/contract tests
-npm run check:deps       # SDK-aware Expo dependency validation (requires network)
-npm run check            # all three checks
-npm run build:web        # exported web bundle in dist/web
-npm run build:ios        # iOS JS/Hermes bundle in dist/ios (not an .ipa)
+npm run typecheck
+npm test
+python3 tests/import_resort_test.py
+npm run check:deps
+npm run build:web
 npx playwright install chromium
-npm run test:web         # actual browser interaction against the exported web app
+npm run test:web
+npm run build:ios
 ```
 
-The browser test uses a temporary loopback-only server. It checks all five tabs, both Map shortcuts, direct routes, unknown-route recovery and horizontal overflow at 390px and 320px. For a custom Chromium installation, supply `PLAYWRIGHT_CHROMIUM_EXECUTABLE` with the path to its executable.
+Browser tests exercise the real exported app with external requests blocked at 390px and 320px; set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` if using an existing executable. Dependency validation is less authoritative with `EXPO_OFFLINE=1`. iOS export is a JS bundle, not an IPA. See [testing](docs/TESTING.md).
 
-In a restricted shell, `EXPO_OFFLINE=1 npm run check` checks the locally bundled versions; this is less authoritative than the online validation, so rerun the latter on a normal network.
+## Map data and offline design
 
-See [test results](docs/TESTING.md) for the recorded Stage 1 execution and remaining physical-device checks.
+[MAPS.md](docs/MAPS.md) documents data provenance, attribution, reproduction, licence and coverage limits. The original compressed OSM extract and query are retained with the distributed pack when imported. The bundled map renders locally without remote tile downloads after the update loads. Expo Go itself may still need connectivity to retrieve or relaunch a cloud preview. Stage 3 will add durable local resort management and SQLite.
 
-## Project structure
+## Structure
 
-```text
-alpine/
-  AGENTS.md                       contributor and stage-gate instructions
-  app.json                        Expo application configuration
-  package.json / package-lock.json SDK-compatible dependency set, reproducible install
-  tsconfig.json                   strict TypeScript configuration
-  .nvmrc / .gitignore             Node version, generated/secrets exclusions
-  src/
-    app/
-      _layout.tsx                 root stack, theme, error boundary
-      +not-found.tsx              safe unknown-route screen
-      (tabs)/
-        _layout.tsx               bottom tabs
-        index.tsx                 Map/home
-        statistics.tsx            statistics placeholder
-        navigation.tsx            navigation placeholder
-        friends.tsx               friends placeholder
-        activity.tsx              activity placeholder
-    components/
-      Screen.tsx                  safe area, typography, scrolling, header
-      Panel.tsx                   panels, empty states, icons, status notes
-      PlaceholderScreen.tsx       common placeholder layout
-    domain/
-      sections.ts                 five-section route contract and copy
-      sampleResort.ts             clearly marked display-only example
-    theme/
-      tokens.ts                   colors, spacing, radii and type scale
-  tests/
-    foundation.test.mjs           unit/contract and color contrast checks
-  scripts/
-    web-smoke.mjs                 real exported-app interaction test
-  docs/
-    ROADMAP.md                    technical decisions, stage gates, hardware/costs
-    TESTING.md                    test evidence and remaining checks
-```
+- `src/app/`: Expo Router five sections; Map functional, other sections explicitly incomplete.
+- `src/components/`, `src/theme/`: reusable minimalist UI and typography.
+- `src/maps/`: typed renderer-independent resort pack, local MapLibre HTML/renderer, native WebView and development web adapter.
+- `src/maps/data/`: dated GeoJSON pack.
+- `data/sources/`: source query and original compressed dataset (once imported).
+- `scripts/import-resort.py`: deterministic data transformation, rejects incomplete responses.
+- `scripts/generate-map-runtime.mjs`: creates ignored local runtime asset from locked package.
+- `tests/` / `scripts/web-smoke.mjs`: data, type, and interaction checks.
+- `docs/`: stage gates, test evidence, deployment, map licence and attribution.
 
-## What works now
+## Next stage
 
-- Expo Router file-based navigation with Map, Statistics, Navigation, Friends and Activity.
-- A dark, safe-area-aware layout with readable colors, scrollable content and reusable components.
-- Map landing screen with an explicitly labelled example resort and functional shortcuts.
-- Honest unavailable states, unknown-route handling and a root screen error boundary.
-- No location, health, friend, authentication or remote resort-data services are accessed.
-
-The remaining screens are placeholders by design. There are no inert tracking or location-sharing controls and no invented session totals.
-
-## Architecture and next step
-
-See [ROADMAP.md](docs/ROADMAP.md) for the complete stage order, decisions and constraints. **Do not begin Stage 2 without approval.** Once approved, the next task is to validate maintained MapLibre versions against Expo SDK 58 / React Native 0.88 and select legally redistributable Tignes data or another suitable test resort before integrating a map. No offline tile server or dataset has been selected and no geographic data downloaded.
-
-For future work, keep screens thin, isolate UI and domain logic, keep data provenance explicit, and add domain tests before introducing calculations or persisted data. All native changes must be preserved in version control before adding Watch or HealthKit targets; don't regenerate over custom Xcode changes.
+[Roadmap](docs/ROADMAP.md). Stage 1 was opened successfully on the owner's iPhone. Stage 2 adds maps; owner physical iPhone confirmation is required. Statistics, Navigation, Friends and Activity remain honest placeholders. No SQLite, GPS tracking, sharing, routing, Apple Watch or HealthKit yet. Await approval before Stage 3: local database, downloaded maps and offline state handling.

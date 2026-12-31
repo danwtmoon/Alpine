@@ -15,3 +15,7 @@ The private GitHub repository will keep the source in `alpine/`. The repository-
 The SDK-version runtime policy is for this Expo Go-compatible Stage 1 preview. When the project introduces custom native code, use a new native runtime and development builds instead. The workflow's temporary project-link and runtime configuration is not committed to the app source by the publishing job; the published link and project identity are reported in GitHub Actions. Free tier quotas apply; do not upgrade or enable paid billing without the owner's approval.
 
 References: https://docs.expo.dev/eas-update/getting-started/ ; https://docs.expo.dev/eas-update/github-actions/ ; https://docs.expo.dev/more/qr-codes/
+
+## Stage 2 iPhone preview
+
+Manually run `Stage 2 iPhone preview` with the owner Expo username. Import the versioned Stage 2 code once, retrieve the validated Tignes–Val d’Isère OSM extract from the specified same-repository Stage 2 data workflow run, transform it, preserve the raw gzip and query in version control, and then check actual data, TypeScript, dependencies, and exported UI. Publish on the separate `stage2-preview` branch only after checks pass. The workflow summary provides the iOS update ID / Expo Go QR. The original Stage 1 update is unchanged. Open `exp://u.expo.dev/update/<iOS update ID>` in Safari on the iPhone (Expo Go installed). No sign-in credentials in source or chat. Stage 3 is not authorized.

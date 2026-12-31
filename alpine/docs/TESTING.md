@@ -34,3 +34,14 @@ Stage 1 implementation is complete, subject to the above native-device and onlin
 - SDK-compatible `expo-updates` 58.0.25 added for publishing the preview.
 - TypeScript, four foundation tests, offline SDK-dependency check and iOS Hermes bundle export passed after the dependency change.
 - The GitHub Actions workflow is manual only. Its YAML was parsed locally; its authenticated remote publish and physical iPhone launch are still pending.
+
+## Stage 1 device preview follow-up
+
+GitHub Actions completed the online dependency check and Expo Go iOS preview publish; the owner confirmed it opened successfully on iPhone.
+
+## Stage 2 verification
+
+- Local strict TypeScript, 7 Node tests and 5 Python importer tests passed. The missing-pack state is explicitly tested; deployment rejects it before publishing.
+- Local map renderer interaction tests (temporary clearly test-only fixture, not the shipped data) passed at 390px and 320px: zoom, search, selection of three feature types, filters, reset, tab transitions/deep links and missing-route recovery with external requests blocked.
+- Real OSM extract imported and checked by the Stage 2 preview workflow; refer to that workflow run for actual-source counts, timestamp, data tests, exported-app interaction checks and publishing status.
+- Physical iPhone WebView map performance, pinch gestures, safe areas, legibility and airplane-mode use after preview load remain owner tests. No claim of reliable cold offline launch in Expo Go.

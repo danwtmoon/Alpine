@@ -41,28 +41,49 @@ try {
   const base = 'http://127.0.0.1:' + server.address().port;
   browser = await chromium.launch({
     ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE } : {}),
-    args: ['--no-sandbox'],
+    args: ['--no-sandbox', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
   const errors = [];
+  const pack = JSON.parse(await readFile(resolve('src/maps/data/tignes-val-disere.json'),'utf8'));
+  const hasData=pack.geojson.features.length>0;
   for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 667 }]) {
     const page = await browser.newPage({ viewport });
     page.on('pageerror', (error) => errors.push(error.message));
+    await page.route('**/*',route=>{const url=route.request().url();return /^https?:/.test(url)&&!url.startsWith(base) ? route.abort() : route.continue();});
     await page.goto(base);
-    await page.getByRole('heading', { name: 'Map', exact: true }).waitFor();
-    await page.getByText('Example resort', { exact: true }).waitFor();
-    await page.getByText('No resort map loaded', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: pack.resort.name, exact: true }).waitFor();
+    if(hasData){
+      const frame=page.frameLocator('iframe[title="Interactive resort map"]');
+      await frame.locator('html[data-map-ready="true"]').waitFor({timeout:30000});
+      await frame.getByRole('button',{name:'Zoom in',exact:true}).click();
+      await frame.getByRole('button',{name:'Zoom out',exact:true}).click();
+      for (const [kind,label] of [['piste','Pistes'],['lift','Lifts'],['marker','Places']]) {
+        await frame.getByRole('button',{name:label,exact:true}).click();
+        const f=pack.geojson.features.find(f=>f.properties.kind===kind&&f.properties.name);
+        assert.ok(f,'No named '+kind);
+        const search=frame.getByRole('searchbox',{name:'Find a piste, lift or place'});
+        await search.fill(f.properties.name);
+        await frame.locator('.result').first().click();
+        await frame.locator('#detail-title').waitFor();
+        assert.ok((await frame.locator('#detail-title').textContent()).length>0);
+        await frame.getByRole('button',{name:'Close feature details'}).click();
+      }
+      await frame.getByRole('button',{name:'All',exact:true}).click();
+      await frame.getByRole('button',{name:'Reset resort view'}).click();
+      console.log('MapLibre renderer, zoom, filters and three selectable feature kinds passed at '+viewport.width+'px');
+    }else await page.getByText('Resort data unavailable',{exact:true}).waitFor();
 
     for (const [route, label, message] of [
       ['statistics', 'Statistics', 'No tracked statistics yet'],
       ['navigation', 'Navigation', 'No resort routes available'],
       ['friends', 'Friends', 'Location sharing is not available'],
       ['activity', 'Activity', 'No recorded sessions'],
-      ['index', 'Map', 'No resort map loaded'],
+      ['index', pack.resort.name, hasData ? 'BUNDLED MAP' : 'Resort data unavailable'],
     ]) {
       const tab = page.getByTestId('tab-' + route);
       const target = await tab.boundingBox();
       assert.ok(target && target.height >= 44 && target.width >= 44, label + ' tab target too small');
-      const tabLabel = await tab.getByText(label, { exact: true }).boundingBox();
+      const tabLabel = await tab.getByText(route === 'index' ? 'Map' : label, { exact: true }).boundingBox();
       assert.ok(tabLabel && tabLabel.y + tabLabel.height <= viewport.height + 1, label + ' tab label outside viewport');
       await tab.click();
       await page.getByRole('heading', { name: label, exact: true }).waitFor();
@@ -71,11 +92,6 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ' horizontally overflowed');
     }
 
-    await page.getByRole('link', { name: 'View statistics' }).click();
-    await page.getByRole('heading', { name: 'Statistics', exact: true }).waitFor();
-    await page.getByTestId('tab-index').click();
-    await page.getByRole('link', { name: 'View activity' }).click();
-    await page.getByRole('heading', { name: 'Activity', exact: true }).waitFor();
 
     await page.goto(base + '/friends');
     await page.getByRole('heading', { name: 'Friends', exact: true }).waitFor();
@@ -83,7 +99,7 @@ try {
     await page.goto(base + '/does-not-exist');
     await page.getByRole('heading', { name: 'Page not found', exact: true }).waitFor();
     await page.getByText('Return to map', { exact: true }).click();
-    await page.getByRole('heading', { name: 'Map', exact: true }).waitFor();
+    await page.getByRole('heading', { name: pack.resort.name, exact: true }).waitFor();
 
     if (process.env.ALPINE_SCREENSHOT_DIR && viewport.width === 390) {
       await page.screenshot({ path: resolve(process.env.ALPINE_SCREENSHOT_DIR, 'alpine-map.png') });
@@ -92,7 +108,7 @@ try {
       await page.screenshot({ path: resolve(process.env.ALPINE_SCREENSHOT_DIR, 'alpine-statistics.png') });
     }
     await page.close();
-    console.log('Passed tab, shortcut, deep-link and missing-route checks at ' + viewport.width + 'px');
+    console.log('Passed tab, deep-link and missing-route checks at ' + viewport.width + 'px');
   }
   assert.deepEqual(errors, [], 'Uncaught browser errors');
 } finally {

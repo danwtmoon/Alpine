@@ -17,3 +17,7 @@ expo-env.d.ts
 *.keystore
 ios/
 android/
+src/maps/generated/
+
+__pycache__/
+*.pyc

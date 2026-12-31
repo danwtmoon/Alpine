@@ -16,7 +16,7 @@ export const placeholderContent = {
   },
   navigation: {
     heading: 'No resort routes available',
-    description: 'Piste and lift directions will become available after resort data and the routing engine are added.',
+    description: 'The map shows resort features. Piste and lift directions will become available when the routing engine is added.',
     status: 'Planned for Stage 6',
     icon: 'navigation',
   },

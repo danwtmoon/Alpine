@@ -20,8 +20,8 @@ References checked:
 
 | Stage | Status | Acceptance gate |
 |---|---|---|
-| 1 Foundation | Implemented; physical iPhone validation outstanding | Five functional routes; type checks; honest sample/unavailable states; bundle and interaction checks |
-| 2 Maps | Not started; awaiting approval | Maintained MapLibre integration; actual test resort geometry, interactions, attribution, legal offline map strategy; no fictitious live status |
+| 1 Foundation | Complete; owner confirmed iPhone launch | Five functional routes; type checks; honest sample/unavailable states; bundle and interaction checks |
+| 2 Maps | Implemented; actual data integration and iPhone preview verification | Maintained MapLibre integration; actual test resort geometry, interactions, attribution, legal offline map strategy; no fictitious live status |
 | 3 SQLite and offline | Not started | Schema/migrations, local resort and session repositories, atomic writes, offline/restart checks |
 | 4 GPS tracking | Not started | Permissions, start/pause/resume/finish, noise filters, local point persistence, crash recovery, locked-screen real-device test |
 | 5 Statistics | Not started | Tested run/lift/stationary classification and corrections; estimates and history |
@@ -42,7 +42,7 @@ References checked:
 
 ## Hardware and cost gates
 
-Stage 1 uses free packages and no service account. Linux can compile JS bundles but cannot sign or run iOS/watchOS native apps. A Mac with supported Xcode, an iPhone and an Apple Watch are needed for the native targets, permissions, locked-screen tracking, HealthKit/WatchConnectivity integration and real Watch navigation tests. A development build with native modules is expected from Stage 2 onward; Expo Go cannot load arbitrary custom native code.
+Stage 1 uses free packages and no service account. Linux can compile JS bundles but cannot sign or run iOS/watchOS native apps. A Mac with supported Xcode, an iPhone and an Apple Watch are needed for the native targets, permissions, locked-screen tracking, HealthKit/WatchConnectivity integration and real Watch navigation tests. Stage 2 uses MapLibre GL JS within an SDK-compatible WebView to keep the Expo Go workflow. Expo Go cannot load arbitrary custom native code; native modules in later stages will require a development build.
 
 A free Apple developer account supports some personal Xcode device testing subject to limitations. Sharing with friends via TestFlight or signed cloud device builds will likely require an Apple Developer Program membership (Apple lists US $99 annually; confirm UK price and eligibility). Expo cloud builds have a limited free allowance, with paid plans for additional usage. No account or billing feature has been enabled.
 
@@ -57,4 +57,4 @@ References:
 
 ## Next approval
 
-Start **Stage 2 only** after the user's approval. First verify MapLibre compatibility, evaluate geographic data licensing and choose a test resort; implement the map and test interactions without starting SQLite, tracking, routing, sharing, Watch or HealthKit.
+Stage 2 is approved and scoped to real resort maps and interactions. **Await owner approval before Stage 3:** versioned SQLite schema, local resort/session repositories, offline state and restart tests. See MAPS.md for Stage 2 architecture and licence decisions.

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Alpine",
     "slug": "alpine",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "scheme": "alpine",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
@@ -17,7 +17,12 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-splash-screen", { "backgroundColor": "#0C1117" }]
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0C1117"
+        }
+      ]
     ]
   }
 }

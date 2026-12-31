@@ -1,68 +1,58 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Panel, IconTile, StatusNote, type IconName } from '@/components/Panel';
-import { Screen, ScreenHeader, screenText } from '@/components/Screen';
-import { sampleResort } from '@/domain/sampleResort';
-import { colors, radii, spacing } from '@/theme/tokens';
+import { Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import MapView from '@/maps/MapView';
+import { hasResortData, resortPack } from '@/maps/resort';
+import { colors, spacing, radii } from '@/theme/tokens';
 
 export default function MapScreen() {
-  return (
-    <Screen>
-      <ScreenHeader title="Map" />
-      <View style={styles.resort}>
-        <View style={styles.resortText}>
-          <Text style={screenText.caption}>{sampleResort.label}</Text>
-          <Text style={styles.resortName}>{sampleResort.name}</Text>
-          <Text style={screenText.body}>{sampleResort.region}</Text>
+  const { height }=useWindowDimensions();
+  const compact=height<760;
+  const timestamp=resortPack.source.timestamp;
+  const date=timestamp ? new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(timestamp)) : 'Not imported';
+  return <SafeAreaView edges={['top','left','right']} style={styles.safe}>
+    <View style={[styles.page,compact&&styles.compact]}>
+      <View style={styles.header}>
+        <View style={styles.titleRow}>
+          <Text style={styles.brand} accessibilityLabel="Alpine">ALPINE</Text>
+          <View style={styles.badge}><Feather name={hasResortData?'database':'alert-circle'} color={hasResortData?colors.accent:colors.notice} size={13}/><Text style={styles.badgeText}>{hasResortData?'BUNDLED MAP':'DATA MISSING'}</Text></View>
         </View>
-        <IconTile icon="map-pin" />
+        <Text accessibilityRole="header" style={styles.resort}>{resortPack.resort.name}</Text>
+        <Text style={styles.region}>{resortPack.resort.region} · Resort map</Text>
       </View>
-      <View style={styles.mapPanel} accessibilityLabel="Map unavailable. No resort map is loaded.">
-        <View style={styles.mapSymbol} accessible={false} importantForAccessibility="no-hide-descendants">
-          <Feather name="map" size={46} color={colors.accent} />
+      {hasResortData ? <MapView pack={resortPack}/> : <View style={styles.unavailable}>
+        <Feather name="map" size={40} color={colors.muted}/>
+        <Text accessibilityRole="header" style={styles.unavailableTitle}>Resort data unavailable</Text>
+        <Text style={styles.notice}>The actual resort extract has not been imported. No sample map is shown.</Text>
+      </View>}
+      <View style={styles.footer}>
+        <View style={styles.creditRow}>
+          <Pressable accessibilityRole="link" accessibilityLabel="OpenStreetMap data copyright and licence" onPress={()=>Linking.openURL(resortPack.source.licenseUrl).catch(()=>{})}><Text style={styles.credit}>© OpenStreetMap contributors · ODbL</Text></Pressable>
+          <Text style={styles.updated}>{date}</Text>
         </View>
-        <Text style={styles.mapTitle} accessibilityRole="header">No resort map loaded</Text>
-        <Text style={styles.mapCopy}>The next stage will add piste, lift and resort maps.</Text>
-        <StatusNote centered>Map integration pending</StatusNote>
+        <Text style={styles.warning}>Mapping may be incomplete · live opening status unknown.</Text>
       </View>
-      <Panel>
-        <Text style={screenText.heading} accessibilityRole="header">Skiing sessions</Text>
-        <Text style={screenText.body}>Tracking isn't available yet. No location or ski data is being collected.</Text>
-        <View style={styles.links}>
-          <SectionLink href="/statistics" icon="bar-chart-2" label="Statistics" />
-          <SectionLink href="/activity" icon="clock" label="Activity" />
-        </View>
-      </Panel>
-    </Screen>
-  );
+    </View>
+  </SafeAreaView>;
 }
 
-function SectionLink({ href, icon, label }: { href: '/statistics' | '/activity'; icon: IconName; label: string }) {
-  const router = useRouter();
-  return (
-    <Pressable accessibilityRole="link" accessibilityLabel={'View ' + label.toLowerCase()} onPress={() => router.push(href)} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-      <Feather name={icon} size={20} color={colors.accent} />
-      <Text style={styles.linkText}>{label}</Text>
-      <Feather name="chevron-right" size={20} color={colors.muted} />
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  resort: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  resortText: { flex: 1, gap: spacing.xs },
-  resortName: { color: colors.text, fontSize: 28, fontWeight: '700', letterSpacing: -0.6 },
-  mapPanel: {
-    backgroundColor: colors.surface, borderRadius: radii.lg,
-    borderColor: colors.border, borderWidth: 1, borderStyle: 'dashed',
-    padding: spacing.xl, minHeight: 235, alignItems: 'center', justifyContent: 'center', gap: spacing.md,
-  },
-  mapSymbol: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  mapTitle: { color: colors.text, fontSize: 20, fontWeight: '700', textAlign: 'center' },
-  mapCopy: { color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: 'center', maxWidth: 280 },
-  links: { gap: spacing.sm, paddingTop: spacing.sm },
-  link: { flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: spacing.md, backgroundColor: colors.surfaceRaised, borderRadius: radii.sm, padding: spacing.md },
-  pressed: { opacity: 0.75 },
-  linkText: { color: colors.text, fontSize: 16, fontWeight: '600', flex: 1 },
+const styles=StyleSheet.create({
+  safe:{flex:1,backgroundColor:colors.background},
+  page:{flex:1,width:'100%',maxWidth:700,alignSelf:'center',paddingHorizontal:spacing.md,paddingTop:spacing.sm,paddingBottom:spacing.xs,gap:spacing.sm},
+  compact:{paddingTop:spacing.xs,gap:spacing.xs},
+  header:{gap:2,paddingHorizontal:spacing.xs},
+  titleRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
+  brand:{color:colors.accent,fontSize:12,fontWeight:'800',letterSpacing:3},
+  badge:{flexDirection:'row',alignItems:'center',gap:5,backgroundColor:colors.surface,paddingHorizontal:8,paddingVertical:5,borderRadius:radii.sm},
+  badgeText:{fontSize:10,color:colors.muted,fontWeight:'700',letterSpacing:.45},
+  resort:{color:colors.text,fontSize:25,fontWeight:'800',letterSpacing:-.6},
+  region:{color:colors.muted,fontSize:12},
+  footer:{paddingHorizontal:2,gap:3},
+  creditRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:2},
+  credit:{color:colors.muted,fontSize:10,textDecorationLine:'underline'},
+  updated:{color:colors.muted,fontSize:10},
+  warning:{color:colors.notice,fontSize:11,lineHeight:14},
+  unavailable:{flex:1,justifyContent:'center',alignItems:'center',gap:spacing.md,backgroundColor:colors.surface,borderRadius:radii.md,padding:spacing.lg},
+  unavailableTitle:{color:colors.text,fontSize:20,fontWeight:'700'},
+  notice:{fontSize:14,color:colors.muted,textAlign:'center',lineHeight:21},
 });

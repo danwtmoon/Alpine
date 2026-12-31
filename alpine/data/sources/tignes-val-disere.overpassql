@@ -1,0 +1,21 @@
+[out:json][timeout:60][bbox:45.345,6.790,45.540,7.175];
+(
+ way["piste:type"~"(^|;)downhill(;|$)"];
+ relation["route"="piste"]["piste:type"~"(^|;)downhill(;|$)"];
+)->.pistes;
+(
+ .pistes;
+ way(r.pistes);
+ way["aerialway"~"^(cable_car|gondola|chair_lift|mixed_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet)$"];
+ way["railway"="funicular"];
+ node["aerialway"="station"];
+ nwr["amenity"~"^(restaurant|cafe|fast_food|toilets|shelter|first_aid|parking|hospital|clinic|pharmacy)$"];
+ nwr["tourism"~"^(alpine_hut|information|viewpoint)$"];
+ node["place"~"^(town|village|hamlet|locality)$"]["name"];
+ node["natural"="peak"]["name"];
+ way["natural"~"^(water|wood|glacier)$"];
+ way["landuse"="forest"];
+ way["highway"~"^(primary|secondary|tertiary|residential|unclassified|living_street)$"];
+ way["waterway"~"^(river|stream)$"];
+);
+out geom;
