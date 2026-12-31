@@ -1,0 +1,62 @@
+name: Stage 2 resort data extract
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alpine-stage2-data
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Download a single bounded OpenStreetMap data extract
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          cat > output/tignes-val-disere.overpassql <<'QUERY'
+          [out:json][timeout:60][bbox:45.345,6.790,45.540,7.175];
+          (
+           way["piste:type"~"(^|;)downhill(;|$)"];
+           relation["route"="piste"]["piste:type"~"(^|;)downhill(;|$)"];
+          )->.pistes;
+          (
+           .pistes;
+           way(r.pistes);
+           way["aerialway"~"^(cable_car|gondola|chair_lift|mixed_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet)$"];
+           way["railway"="funicular"];
+           node["aerialway"="station"];
+           nwr["amenity"~"^(restaurant|cafe|fast_food|toilets|shelter|first_aid|parking|hospital|clinic|pharmacy)$"];
+           nwr["tourism"~"^(alpine_hut|information|viewpoint)$"];
+           node["place"~"^(town|village|hamlet|locality)$"]["name"];
+           node["natural"="peak"]["name"];
+           way["natural"~"^(water|wood|glacier)$"];
+           way["landuse"="forest"];
+           way["highway"~"^(primary|secondary|tertiary|residential|unclassified|living_street)$"];
+           way["waterway"~"^(river|stream)$"];
+          );
+          out geom;
+          QUERY
+          curl --fail --show-error --silent --max-time 150 --get 'https://overpass-api.de/api/interpreter' --data-urlencode data@output/tignes-val-disere.overpassql -o output/tignes-val-disere.osm.json
+          python - <<'PYTHON'
+          import json, pathlib, collections
+          data=json.loads(pathlib.Path('output/tignes-val-disere.osm.json').read_text())
+          assert not data.get('remark'), data.get('remark')
+          assert 'ODbL' in data['osm3s']['copyright']
+          counts=collections.Counter(x['type'] for x in data['elements'])
+          assert counts['way'] > 100 and counts['node'] > 100
+          print('OSM data timestamp:', data['osm3s']['timestamp_osm_base'])
+          print('Counts:', dict(counts))
+          PYTHON
+      - name: Save source extract and query
+        uses: actions/upload-artifact@v4
+        with:
+          name: tignes-val-disere-osm
+          path: output/
+          retention-days: 7
+          if-no-files-found: error
