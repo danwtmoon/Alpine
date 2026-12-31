@@ -1,0 +1,111 @@
+name: Stage 1 iPhone preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      expo_account:
+        description: Expo account username (not an email or password)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alpine-stage1-preview
+  cancel-in-progress: false
+
+jobs:
+  import-source:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: Import checked Stage 1 snapshot once
+        run: |
+          set -euo pipefail
+          if [ -f alpine/app.json ]; then
+            echo "Alpine source already exists; not overwriting it."
+            exit 0
+          fi
+          test -f Alpine-Stage-1-Deployment.zip
+          unzip -q Alpine-Stage-1-Deployment.zip
+          test -f alpine/app.json
+          test -f alpine/package-lock.json
+          git add -- alpine
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Import Alpine Stage 1 source"
+          git push origin HEAD:main
+
+  preview:
+    needs: import-source
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: alpine
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: alpine/package-lock.json
+      - name: Install and verify Stage 1
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run check:deps
+      - name: Install pinned EAS CLI
+        run: npm install --global eas-cli@28.5.0
+      - name: Link Expo project for this preview
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_ACCOUNT: ${{ inputs.expo_account }}
+        run: |
+          set -euo pipefail
+          test -n "$EXPO_TOKEN" || { echo "Set EXPO_TOKEN in repository Actions secrets."; exit 1; }
+          [[ "$EXPO_ACCOUNT" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "Enter your Expo username, not email."; exit 1; }
+          eas init --account "$EXPO_ACCOUNT" --non-interactive --json > "$RUNNER_TEMP/alpine-project.json"
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const project = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/alpine-project.json','utf8'));
+          const config = JSON.parse(fs.readFileSync('app.json','utf8'));
+          if (!project.projectId || !project.owner || project.owner !== process.env.EXPO_ACCOUNT) throw new Error('Unexpected Expo project owner or identity');
+          config.expo.runtimeVersion = { policy: 'sdkVersion' };
+          config.expo.updates = { ...config.expo.updates, url: 'https://u.expo.dev/' + project.projectId };
+          fs.writeFileSync('app.json', JSON.stringify(config, null, 2) + '\n');
+          NODE
+          git add app.json
+          git diff --cached --quiet || git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Temporary Expo Go preview configuration"
+      - name: Publish iOS-only Expo Go preview
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          eas update --branch stage1-preview --platform ios --environment preview --message "Alpine 0.1.0 Stage 1 preview" --non-interactive --json > "$RUNNER_TEMP/alpine-update.json"
+          node - <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          const fs = require('node:fs');
+          const project = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/alpine-project.json','utf8'));
+          const updates = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/alpine-update.json','utf8'));
+          const update = updates.find(x => x.platform === 'ios');
+          if (!update?.id || !update?.group) throw new Error('No iOS update returned');
+          const dashboard = 'https://expo.dev/accounts/' + encodeURIComponent(project.owner) + '/projects/' + encodeURIComponent(project.slug) + '/updates/' + encodeURIComponent(update.group);
+          const preview = 'https://qr.expo.dev/eas-update?updateId=' + encodeURIComponent(update.id);
+          console.log('## Alpine Stage 1 published');
+          console.log('[Expo update dashboard](' + dashboard + ')');
+          console.log('[Expo Go preview QR](' + preview + ')');
+          console.log('iOS update ID: `' + update.id + '`');
+          console.log('Runtime: `' + update.runtimeVersion + '`');
+          console.log('Open in a compatible Expo Go installation. This is not a signed standalone app.');
+          NODE
