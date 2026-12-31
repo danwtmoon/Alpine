@@ -1,0 +1,26 @@
+name: Alpine private security audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: alpine-security-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan reachable Git objects and embedded archives
+        run: python3 alpine/scripts/public-readiness-audit.py
+      - name: Audit locked dependencies without installing packages
+        if: always()
+        working-directory: alpine
+        run: |
+          npm audit --package-lock-only --ignore-scripts --json > "$RUNNER_TEMP/alpine-audit.json" || true
+          node -e 'const a=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/alpine-audit.json")); if(a.error || !a.metadata?.vulnerabilities) {console.log("Dependency audit unavailable");process.exit(1)} console.log(JSON.stringify(a.metadata.vulnerabilities)); if(a.metadata.vulnerabilities.total) process.exit(1)'
