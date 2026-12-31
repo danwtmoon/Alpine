@@ -42,7 +42,7 @@ jobs:
           );
           out geom;
           QUERY
-          curl --fail --show-error --silent --max-time 150 --get 'https://overpass-api.de/api/interpreter' --data-urlencode data@output/tignes-val-disere.overpassql -o output/tignes-val-disere.osm.json
+          curl --fail --show-error --silent --max-time 150 -A 'Alpine-Personal-Ski-App/0.2 (one-time regional data extract)' -X POST 'https://overpass-api.de/api/interpreter' --data-urlencode data@output/tignes-val-disere.overpassql -o output/tignes-val-disere.osm.json
           python - <<'PYTHON'
           import json, pathlib, collections
           data=json.loads(pathlib.Path('output/tignes-val-disere.osm.json').read_text())
