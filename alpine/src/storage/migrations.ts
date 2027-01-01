@@ -35,4 +35,9 @@ export const migrations = [
   },
 ] as const;
 
-export const schemaVersion = migrations[migrations.length - 1].version;
+const latestMigration = migrations.at(-1);
+if (!latestMigration) {
+  throw new Error('SQLite migrations must contain at least one migration.');
+}
+
+export const schemaVersion = latestMigration.version;

@@ -45,3 +45,9 @@ GitHub Actions completed the online dependency check and Expo Go iOS preview pub
 - Local map renderer interaction tests (temporary clearly test-only fixture, not the shipped data) passed at 390px and 320px: zoom, search, selection of three feature types, filters, reset, tab transitions/deep links and missing-route recovery with external requests blocked.
 - Real OSM extract imported and checked by the Stage 2 preview workflow; refer to that workflow run for actual-source counts, timestamp, data tests, exported-app interaction checks and publishing status.
 - Physical iPhone WebView map performance, pinch gestures, safe areas, legibility and airplane-mode use after preview load remain owner tests. No claim of reliable cold offline launch in Expo Go.
+
+## Stage 3 SQLite adapter — issue #6
+
+Environment: Linux x86-64, Node 24.24.0. `npm ci`, `npm run check` (10 tests), `python3 tests/import_resort_test.py` (7 tests), `npm run build:web`, and `npm run build:ios` passed. Expo's dependency check used its bundled local version map because its well-known versions endpoint was unreachable; the check reported dependencies up to date but is not an online validation. `npm run test:web` passed at 390px and 320px using the installed `/usr/bin/google-chrome`.
+
+The iOS export is a JavaScript bundle, not a native build, signed app or device test. SQLite opening is explicitly limited to iOS and Android; web and other platforms reject with `UnsupportedSQLitePlatformError`. Native database open, foreign-key enforcement and restart persistence still require device verification.
