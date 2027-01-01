@@ -45,3 +45,18 @@ GitHub Actions completed the online dependency check and Expo Go iOS preview pub
 - Local map renderer interaction tests (temporary clearly test-only fixture, not the shipped data) passed at 390px and 320px: zoom, search, selection of three feature types, filters, reset, tab transitions/deep links and missing-route recovery with external requests blocked.
 - Real OSM extract imported and checked by the Stage 2 preview workflow; refer to that workflow run for actual-source counts, timestamp, data tests, exported-app interaction checks and publishing status.
 - Physical iPhone WebView map performance, pinch gestures, safe areas, legibility and airplane-mode use after preview load remain owner tests. No claim of reliable cold offline launch in Expo Go.
+
+## Stage 3 SQLite adapter — issue #6
+
+Environment: Linux x86-64, Node 24.24.0. `npm ci`, `npm run check` (10 tests), `python3 tests/import_resort_test.py` (7 tests), `npm run build:web`, and `npm run build:ios` passed. Expo's dependency check used its bundled local version map because its well-known versions endpoint was unreachable; the check reported dependencies up to date but is not an online validation. `npm run test:web` passed at 390px and 320px using the installed `/usr/bin/google-chrome`.
+
+The iOS export is a JavaScript bundle, not a native build, signed app or device test. SQLite opening is explicitly limited to iOS and Android; web and other platforms reject with `UnsupportedSQLitePlatformError`. Native database open, foreign-key enforcement and restart persistence still require device verification.
+
+### Dependency advisory assessment
+
+`npm audit --omit=dev` reports three moderate package findings in the existing Expo dependency chain: `expo@58.1.5` → `@expo/fingerprint@0.22.0` → `minimatch@10.2.6`. The lockfile baseline already contained this chain; adding `expo-sqlite` did not introduce it. The three npm entries represent two underlying advisories:
+
+- GHSA-g3hv-75wg-m249 affects minimatch versions before 11.0.1. The described resource-exhaustion path needs attacker-controlled glob input and `optimizationLevel >= 2`; the fingerprint package defaults to level 1. Its use is build tooling, and no attacker-controlled pattern path was identified in Alpine's shipped app.
+- GHSA-c859-jr93-m5j4 affects minimatch through 11.0.7. It requires security-sensitive use of `minimatch.escape()` on untrusted text. No such call was found in the locked fingerprint package or Alpine runtime.
+
+No safe SDK 58-compatible upstream fix is currently available: Expo 58.1.5 permits fingerprint 0.22.x, whose dependency range is `minimatch ^10.2.6`; the registry has no newer minimatch 10.x release, while the advisory fixes are in minimatch 11.x. Fingerprint 0.23.x is outside Expo 58's declared range and still depends on the affected minimatch 10 range. No override or forced upgrade was applied. Residual risk is limited to Expo's build tooling under the advisory-specific preconditions; revisit when Expo publishes a compatible update.
