@@ -3,7 +3,13 @@ import { Platform } from 'react-native';
 import { runMigrations } from './migrationRunner';
 import { assertSQLitePlatform } from './sqlitePlatform';
 
+import { isolatedTransactions } from './isolatedTransactions';
+
 const databaseName = 'alpine.db';
+
+const writeTransaction = isolatedTransactions(() =>
+  SQLite.openDatabaseAsync(databaseName, { useNewConnection: true }),
+);
 
 let databasePromise: Promise<SQLite.SQLiteDatabase> | undefined;
 
@@ -16,6 +22,7 @@ export async function openDatabase(): Promise<SQLite.SQLiteDatabase> {
         try {
           await database.execAsync('PRAGMA foreign_keys = ON;');
           await runMigrations(database);
+          database.withExclusiveTransactionAsync = writeTransaction;
           return database;
         } catch (error) {
           try {
