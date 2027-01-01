@@ -1,6 +1,6 @@
 # Alpine Copilot instructions
 
-Read `alpine/AGENTS.md` and `alpine/docs/ROADMAP.md` before changing code. Only Stages 1 and 2 and infrastructure-only Stage 2.5 are authorized; do not start Stage 3 or later. Follow `alpine/docs/AUTONOMOUS-DEVELOPMENT.md`. Work in a separate branch and submit a pull request for review. Routine reviewed changes may merge under the documented CI gate; publishing requires explicit release authorization. Never enable paid services, change credentials or alter project identity without explicit owner approval.
+Read `alpine/AGENTS.md` and `alpine/docs/ROADMAP.md` before changing code. Stages 1–3 and infrastructure-only Stage 2.5 are authorized; do not start Stage 4 or later. Follow `alpine/docs/AUTONOMOUS-DEVELOPMENT.md`. Work in a separate branch and submit a pull request for review. Routine reviewed changes may merge under the documented CI gate; publishing requires explicit release authorization. Never enable paid services, change credentials or alter project identity without explicit owner approval.
 
 The application lives in `alpine/`. Preserve the existing Expo SDK and lockfile, iOS bundle ID, and EAS project ID `0d7f1652-be8e-4f09-bb75-e9745ebc654c`; the intended Expo owner is `lunar-development-84`. Preserve the dated Tignes–Val d’Isère OSM pack and attribution. Never invent live piste or lift status, GPS or personal data. Do not bulk-download standard OSM tiles.
 
