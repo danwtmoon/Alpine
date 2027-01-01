@@ -22,7 +22,7 @@ References checked:
 |---|---|---|
 | 1 Foundation | Complete; owner confirmed iPhone launch | Five functional routes; type checks; honest sample/unavailable states; bundle and interaction checks |
 | 2 Maps | Implemented; actual data integration and iPhone preview verification | Maintained MapLibre integration; actual test resort geometry, interactions, attribution, legal offline map strategy; no fictitious live status |
-| 3 SQLite and offline | Not started | Schema/migrations, local resort and session repositories, atomic writes, offline/restart checks |
+| 3 SQLite and offline | Authorized; implementation in progress | Schema/migrations, local resort and session repositories, atomic writes, offline/restart checks |
 | 4 GPS tracking | Not started | Permissions, start/pause/resume/finish, noise filters, local point persistence, crash recovery, locked-screen real-device test |
 | 5 Statistics | Not started | Tested run/lift/stationary classification and corrections; estimates and history |
 | 6 Navigation | Not started | Directed piste/lift graph, difficulty constraints, safe no-route result, data freshness and graph tests |
@@ -57,4 +57,4 @@ References:
 
 ## Next approval
 
-Stage 2 is approved and scoped to real resort maps and interactions. **Await owner approval before Stage 3:** versioned SQLite schema, local resort/session repositories, offline state and restart tests. See MAPS.md for Stage 2 architecture and licence decisions.
+Stage 2 is approved and scoped to real resort maps and interactions. **Stage 3 approved:** versioned SQLite schema, local resort/session repositories, offline state and restart tests. See MAPS.md for Stage 2 architecture and licence decisions.
