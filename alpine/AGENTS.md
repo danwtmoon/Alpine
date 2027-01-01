@@ -1,6 +1,6 @@
 # Alpine contributor instructions
 
-Follow the owner's ten-stage plan in `docs/ROADMAP.md`. Stages 1 and 2 and infrastructure-only Stage 2.5 are authorized. Follow `docs/AUTONOMOUS-DEVELOPMENT.md` for delegated engineering authority. Do not start Stage 3 or any later stage until the owner explicitly approves Stage 3.
+Follow the owner's ten-stage plan in `docs/ROADMAP.md`. Stages 1–3 and infrastructure-only Stage 2.5 are authorized. Follow `docs/AUTONOMOUS-DEVELOPMENT.md` for delegated engineering authority. Stage 3 was explicitly approved; do not start Stage 4 or later without owner approval.
 
 Before each stage, review README, existing source, test results, environment, dependencies, licenses and hardware/service constraints. Explain major architectural changes and obtain approval before making them. Keep the app runnable and the lockfile current. Add tests for calculations and data persistence; run available checks and fix failures before proposing the next stage. Record deferred physical-device checks honestly.
 

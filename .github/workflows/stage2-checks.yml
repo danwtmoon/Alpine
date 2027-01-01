@@ -1,7 +1,7 @@
 name: Alpine Stage 2 checks
 on:
   pull_request:
-    branches: [main]
+    branches: [main, stage-3/sqlite-offline]
   push:
     branches: [main]
   workflow_dispatch:
