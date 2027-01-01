@@ -66,3 +66,7 @@ No safe SDK 58-compatible upstream fix is currently available: Expo 58.1.5 permi
 Environment: Linux x86-64, Node 24.24.0. After `npm ci`, `npm run check` passed (14 tests), `python3 tests/import_resort_test.py` passed (7 tests), web and iOS exports passed, and `npm run test:web` passed at 390px and 320px. Expo dependency validation used its local bundled version map because the versions endpoint was unreachable; it is not an online check.
 
 Migration tests cover exclusive transactional application, repeated and concurrent initialization, rollback after a partially applied migration, rejection of a newer schema without modification, and persistence after database reopen. Physical iPhone Expo Go/native SQLite open and restart checks remain mandatory at the Stage 3 acceptance milestone before release.
+
+## Stage 3 resort repository — issue #8
+
+The dated Tignes–Val d’Isère pack validates schema, resort identity, dated source provenance and a non-empty GeoJSON FeatureCollection before any write. Replacement uses an exclusive transaction and SQL upsert semantics; a validation or transaction failure leaves the previous row intact. Retrieval rejects malformed JSON or invalid stored payloads instead of returning fabricated map data.
