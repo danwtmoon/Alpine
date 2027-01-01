@@ -98,6 +98,34 @@ test('malformed feature replacements are rejected', async () => {
   }
 });
 
+test('malformed geometry replacements are rejected', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'alpine-resort-'));
+  const path = join(dir, 'alpine.db');
+  const { db, connection } = openDatabase(path);
+  try {
+    const malformed = {
+      ...packJson,
+      geojson: {
+        ...packJson.geojson,
+        features: [
+          {
+            type: 'Feature',
+            properties: {},
+            geometry: {},
+          },
+        ],
+      },
+    };
+    await assert.rejects(
+      replaceResort(connection, malformed, 5678),
+      InvalidResortPackError,
+    );
+  } finally {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('corrupt stored payload is treated as unavailable instead of fabricated data', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'alpine-resort-'));
   const path = join(dir, 'alpine.db');

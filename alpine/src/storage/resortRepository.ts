@@ -25,6 +25,52 @@ export class InvalidResortPackError extends Error {
   }
 }
 
+function isCoordinate(value: unknown): value is [number, number] {
+  return (
+    Array.isArray(value) &&
+    value.length >= 2 &&
+    typeof value[0] === 'number' &&
+    Number.isFinite(value[0]) &&
+    typeof value[1] === 'number' &&
+    Number.isFinite(value[1]) &&
+    value[0] >= -180 &&
+    value[0] <= 180 &&
+    value[1] >= -90 &&
+    value[1] <= 90
+  );
+}
+
+function isCoordinateArray(value: unknown, depth: number): boolean {
+  if (!Array.isArray(value) || value.length === 0) return false;
+  if (depth === 1) return value.every(isCoordinate);
+  return value.every((item) => isCoordinateArray(item, depth - 1));
+}
+
+function isValidGeometry(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const geometry = value as { type?: unknown; coordinates?: unknown; geometries?: unknown };
+  switch (geometry.type) {
+    case 'Point':
+      return isCoordinate(geometry.coordinates);
+    case 'MultiPoint':
+    case 'LineString':
+      return isCoordinateArray(geometry.coordinates, 1);
+    case 'MultiLineString':
+    case 'Polygon':
+      return isCoordinateArray(geometry.coordinates, 2);
+    case 'MultiPolygon':
+      return isCoordinateArray(geometry.coordinates, 3);
+    case 'GeometryCollection':
+      return (
+        Array.isArray(geometry.geometries) &&
+        geometry.geometries.length > 0 &&
+        geometry.geometries.every(isValidGeometry)
+      );
+    default:
+      return false;
+  }
+}
+
 export function validateResortPack(value: unknown): asserts value is ResortPack {
   if (!value || typeof value !== 'object') {
     throw new InvalidResortPackError('pack must be an object');
@@ -76,6 +122,7 @@ export function validateResortPack(value: unknown): asserts value is ResortPack 
       feature.type !== 'Feature' ||
       !feature.geometry ||
       typeof feature.geometry !== 'object' ||
+      !isValidGeometry(feature.geometry) ||
       typeof feature.properties !== 'object' ||
       feature.properties === null
     ) {
