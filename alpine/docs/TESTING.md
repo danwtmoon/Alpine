@@ -60,3 +60,9 @@ The iOS export is a JavaScript bundle, not a native build, signed app or device 
 - GHSA-c859-jr93-m5j4 affects minimatch through 11.0.7. It requires security-sensitive use of `minimatch.escape()` on untrusted text. No such call was found in the locked fingerprint package or Alpine runtime.
 
 No safe SDK 58-compatible upstream fix is currently available: Expo 58.1.5 permits fingerprint 0.22.x, whose dependency range is `minimatch ^10.2.6`; the registry has no newer minimatch 10.x release, while the advisory fixes are in minimatch 11.x. Fingerprint 0.23.x is outside Expo 58's declared range and still depends on the affected minimatch 10 range. No override or forced upgrade was applied. Residual risk is limited to Expo's build tooling under the advisory-specific preconditions; revisit when Expo publishes a compatible update.
+
+## Stage 3 atomic migrations — issue #7
+
+Environment: Linux x86-64, Node 24.24.0. After `npm ci`, `npm run check` passed (14 tests), `python3 tests/import_resort_test.py` passed (7 tests), web and iOS exports passed, and `npm run test:web` passed at 390px and 320px. Expo dependency validation used its local bundled version map because the versions endpoint was unreachable; it is not an online check.
+
+Migration tests cover exclusive transactional application, repeated and concurrent initialization, rollback after a partially applied migration, rejection of a newer schema without modification, and persistence after database reopen. Physical iPhone Expo Go/native SQLite open and restart checks remain mandatory at the Stage 3 acceptance milestone before release.

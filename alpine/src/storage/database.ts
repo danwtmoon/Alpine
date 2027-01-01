@@ -1,5 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 import { Platform } from 'react-native';
+import { runMigrations } from './migrationRunner';
 import { assertSQLitePlatform } from './sqlitePlatform';
 
 const databaseName = 'alpine.db';
@@ -14,9 +15,18 @@ export async function openDatabase(): Promise<SQLite.SQLiteDatabase> {
       .then(async (database) => {
         try {
           await database.execAsync('PRAGMA foreign_keys = ON;');
+          await runMigrations(database);
           return database;
         } catch (error) {
-          await database.closeAsync().catch(() => undefined);
+          try {
+            await database.closeAsync();
+          } catch (closeError) {
+            throw new AggregateError(
+              [error, closeError],
+              'SQLite initialization failed and its connection could not be closed.',
+              { cause: error },
+            );
+          }
           throw error;
         }
       })
