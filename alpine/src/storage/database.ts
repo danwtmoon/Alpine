@@ -12,8 +12,13 @@ export async function openDatabase(): Promise<SQLite.SQLiteDatabase> {
   if (!databasePromise) {
     const opening = SQLite.openDatabaseAsync(databaseName)
       .then(async (database) => {
-        await database.execAsync('PRAGMA foreign_keys = ON;');
-        return database;
+        try {
+          await database.execAsync('PRAGMA foreign_keys = ON;');
+          return database;
+        } catch (error) {
+          await database.closeAsync().catch(() => undefined);
+          throw error;
+        }
       })
       .catch((error: unknown) => {
         databasePromise = undefined;
