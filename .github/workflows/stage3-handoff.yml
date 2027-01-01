@@ -1,0 +1,55 @@
+name: Alpine Stage 3 handoff
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [stage-3/sqlite-offline]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+concurrency:
+  group: alpine-stage3-handoff
+  cancel-in-progress: false
+jobs:
+  queue:
+    if: github.repository == 'danwtmoon/Alpine' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Identify next eligible task (read only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: danwtmoon/Alpine
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, subprocess, os
+          def api(path):
+              return json.loads(subprocess.check_output(['gh','api',path],text=True))
+          repo='repos/danwtmoon/Alpine'
+          queue=[6,7,8,9,10,11]
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              def report(msg):
+                  print(msg)
+                  print(msg,file=out)
+              stage=api(repo+'/pulls/5')
+              if stage['state']!='open' or stage['head']['ref']!='stage-3/sqlite-offline':
+                  report('STOP: Stage 3 integration PR is not open.')
+                  raise SystemExit(0)
+              active=api(repo+'/pulls?state=open&base=stage-3%2Fsqlite-offline&per_page=1')
+              if active:
+                  report('STOP: A task PR is still open; review before dispatch.')
+                  raise SystemExit(0)
+              for n in queue:
+                  issue=api(repo+'/issues/'+str(n))
+                  if issue['state']=='open':
+                      report(f'Next candidate: issue #{n}. Verify all predecessor integrations, independent review, CI and included Copilot quota before dispatch.')
+                      report(f'https://github.com/danwtmoon/Alpine/issues/{n}')
+                      break
+                  if issue.get('state_reason')!='completed':
+                      report(f'STOP: issue #{n} was not closed as completed.')
+                      break
+              else:
+                  report('STOP: queue closed; verify all integrations and Stage 3 acceptance. No Stage 4.')
+          PY
