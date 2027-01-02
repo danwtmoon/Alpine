@@ -90,3 +90,44 @@ without sharing personal data. A cached map can be rebuilt, so seeing it alone
 does not prove persistence. Engineering must independently verify native foreign
 keys and unchanged stored data across restart with synthetic test data. If Expo Go
 cannot reload its development bundle offline, record this separately.
+
+### Stage 3F acceptance (#11)
+
+Use the reviewed development build in compatible Expo Go on a physical iPhone.
+The check is available on native development builds only. Do not publish an update
+or use real session data for this test.
+
+1. Open Map and wait for OFFLINE MAP. Open Activity and tap **Check local storage**.
+   Expect **Storage checks passed**. Note the map code privately.
+2. Turn on Airplane Mode with Wi-Fi off. Close Alpine completely, then open it
+   again. Try zoom, map search, filters and feature details.
+3. Repeat the Activity check. The same map code must appear. If Expo Go needs
+   its development server, mark the offline restart blocked. Restore connectivity
+   and repeat a full restart separately for persistence.
+4. Restore normal connectivity. Report the build revision, iOS and Expo Go versions,
+   pass/fail for each check and whether the code matched. Omit the code, device
+   identifiers, personal details and locations. Report errors without screenshots
+   containing private information.
+
+The code represents the persisted resort import timestamp. Seeding the same bundle
+again produces a different code. The check reads the foreign key setting on both
+connections and requires a valid insert followed by rejection of a missing parent
+on the private writer. Temporary tables disappear when the connection closes.
+It never creates a session or collects a location. A failed check or missing
+physical evidence blocks release.
+
+#### Review at integration base 6a87eed
+
+- The #19 tree matches the independently reviewed head 6365ad4. #19 and the
+  acceptance changes preserve the lockfile, app permissions, workflows, dataset
+  and attribution. Expo and expo-sqlite declare MIT, MapLibre GL BSD-3-Clause.
+  The dependency advisory assessment above still applies.
+- No completed hosted audit was verified on the historical audit branch. Its
+  workflow is private-only. A bounded local scan of locally reachable history at
+  the integration base used the script from 2b10e55 with doubled regex and archive
+  escapes corrected in a temporary copy. It inspected 58 commits, 119 blobs and
+  68 archive members. No token, private key, credential assignment or preview link
+  pattern matched. Email-like matches remain unclassified. This is a limited
+  pattern check, not clearance for publication or an audit of every remote ref.
+- Native acceptance remains pending. Browser and SQLite tests cannot certify
+  physical hardware, iOS process restart or Expo Go offline bundle availability.

@@ -64,3 +64,28 @@ test('session lifecycle survives restart, rejects duplicate unfinished sessions 
     assert.deepEqual(raw.prepare('PRAGMA foreign_key_check').all(),[]);
   } finally {raw.close();rmSync(dir,{recursive:true,force:true});}
 });
+
+test('device check verifies a real FK rejection and stable cache marker across restart', async () => {
+  const { checkStorage } = await import('../src/storage/acceptance.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'alpine-acceptance-'));
+  const path = join(dir, 'db.sqlite');
+  let raw = new DatabaseSync(path);
+  try {
+    for (const m of migrations) raw.exec(m.sql);
+    const db = connect(raw, path);
+    await assert.rejects(checkStorage(db, 'test'), /Missing cache/);
+    raw.exec("INSERT INTO resorts VALUES ('test', 'v1', '{}', 12345)");
+    const code = await checkStorage(db, 'test');
+    raw.close();
+    raw = new DatabaseSync(path);
+    const reopened = connect(raw, path);
+    assert.equal(await checkStorage(reopened, 'test'), code);
+    assert.equal(raw.prepare('SELECT COUNT(*) AS n FROM sessions').get().n, 0);
+    assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name LIKE 'check_%'").get().n, 0);
+    raw.exec('PRAGMA foreign_keys=OFF');
+    await assert.rejects(checkStorage(reopened, 'test'), /Foreign keys disabled/);
+  } finally {
+    raw.close();
+    rmSync(dir, { recursive: true });
+  }
+});
