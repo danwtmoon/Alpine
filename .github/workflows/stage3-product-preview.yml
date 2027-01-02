@@ -1,0 +1,74 @@
+name: Alpine Stage 3 internal product preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: alpine-stage2-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.repository == 'danwtmoon/Alpine' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      REVISION: a027ba007feadaf7cc24f2960011188a1caa2cdb
+    steps:
+      - name: Require reviewed revision and successful checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$api/pulls/20" --jq .head.sha)" = "$REVISION"
+          gh api "$api/actions/runs/53314788587" | jq -e --arg sha "$REVISION" '.head_sha == $sha and .conclusion == "success"'
+          gh api "$api/issues/20/comments" | jq -e --arg sha "$REVISION" '
+            any(.[] | select(.user.login == "chatgpt-codex-connector[bot]") |
+              .body | capture("codex-review-state:v1 (?<state>[^\\n]+) -->") |
+              .state | fromjson | .code_review;
+              .commit_sha == $sha and .status == "completed" and .has_unresolved_findings == false)'
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Prepare reviewed iOS product bundle
+        working-directory: alpine
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          jq -e '.expo.owner == "lunar-development-84" and .expo.extra.eas.projectId == "0d7f1652-be8e-4f09-bb75-e9745ebc654c" and .expo.runtimeVersion.policy == "sdkVersion"' app.json
+          npm ci
+          npm install --global eas-cli@28.5.0
+          npx expo export --platform ios --output-dir dist
+      - name: Publish only to isolated Expo preview branch
+        working-directory: alpine
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$EXPO_TOKEN"
+          umask 077
+          cat > "$RUNNER_TEMP/recipient.pem" <<'KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAv3jsmNx7iVy/LiDkhQr+
+          OGF+AV8o85u+hWxSfdxfAs8127c7tL+4HM56WAdfxL5ocLxcWwcSnzvJFfAwjqru
+          iLUZE7I4YivB+CTKmhCzCCjCOdMIpfPzZEiPbcT8UUYsDG0OBagpkQeI+paUkXmr
+          AEbj9Py+zmEY4qJXqb1/sEMDFTTD+NhfQPBOm7H75JLjBczKUk9GRegiSTDyn4YK
+          PaNMJyUPI5mcL+HN9MdckV7tQO2uLqtApcLDH/MAo4p58mr5P/Vb8uJ3q3sZX2qx
+          vI/p2df9q7SbRiQQbF811/dIWzQea/8ep3pBig27EUfNgVFsEYswMUlgcsmMHsb2
+          x1Y4uVLVNa19fhYkY8zIQuk7qde4DznVikFcRrGScODishnS2NgsbW7Nmd89IYzN
+          V5RlHrMO1hMKBFJ7OpGMqtS0UzV3uluNeQ5fJSRnhAOKVRRrSsURMaIdTpEuC8Vu
+          SdKk+p4CM7N/yqz+LEwOKCycxduIQYZtFNi0ASAjAvyhAgMBAAE=
+          -----END PUBLIC KEY-----
+          KEY
+          openssl pkey -pubin -in "$RUNNER_TEMP/recipient.pem" -noout
+          eas project:info --non-interactive > /dev/null 2>&1
+          eas update --branch stage3-product-a027ba0 --platform ios --environment preview --skip-bundler --input-dir dist --message "Alpine Stage 3 product review a027ba0" --non-interactive --json > "$RUNNER_TEMP/result.json" 2>/dev/null
+          jq -er '.[] | select(.platform == "ios") | .id | select(test("^[a-f0-9-]{36}$"))' "$RUNNER_TEMP/result.json" |
+            openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/recipient.pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 |
+            base64 -w0 | sed 's/^/EncryptedReceipt=/'
