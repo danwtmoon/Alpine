@@ -51,6 +51,7 @@ try {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('**/*',route=>{const url=route.request().url();return /^https?:/.test(url)&&!url.startsWith(base) ? route.abort() : route.continue();});
     await page.goto(base);
+    await page.getByText("Map preview · Session storage unavailable", { exact: true }).waitFor();
     await page.getByRole('heading', { name: pack.resort.name, exact: true }).waitFor();
     if(hasData){
       const frame=page.frameLocator('iframe[title="Interactive resort map"]');
@@ -84,7 +85,7 @@ try {
       ['statistics', 'Statistics', 'No tracked statistics yet'],
       ['navigation', 'Navigation', 'No resort routes available'],
       ['friends', 'Friends', 'Location sharing is not available'],
-      ['activity', 'Activity', 'No recorded sessions'],
+      ['activity', 'Activity', 'Session storage unavailable'],
       ['index', pack.resort.name, hasData ? 'BUNDLED MAP' : 'Resort data unavailable'],
     ]) {
       const tab = page.getByTestId('tab-' + route);
