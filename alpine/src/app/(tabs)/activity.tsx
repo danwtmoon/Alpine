@@ -1,3 +1,4 @@
+import StorageCheck from '@/components/StorageCheck';
 import { useOffline } from '@/components/OfflineProvider';
 import { EmptyState } from '@/components/Panel';
 import { Screen, ScreenHeader } from '@/components/Screen';
@@ -19,6 +20,7 @@ export default function ActivityScreen() {
           : state.status === 'unsupported' ? 'Use the native app to access local sessions.'
           : 'Session history is not available yet.'}
         status="Tracking is off" />
+      {__DEV__ && state.status === "ready" && <StorageCheck />}
     </Screen>
   );
 }
