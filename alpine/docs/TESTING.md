@@ -70,3 +70,23 @@ Migration tests cover exclusive transactional application, repeated and concurre
 ## Stage 3 resort repository — issue #8
 
 The dated Tignes–Val d’Isère pack validates schema, resort identity, dated source provenance and a non-empty GeoJSON FeatureCollection before any write. Replacement uses an exclusive transaction and SQL upsert semantics; a validation or transaction failure leaves the previous row intact. Retrieval rejects malformed JSON or invalid stored payloads instead of returning fabricated map data.
+
+### Stage 3E offline recovery (#10)
+
+The native app opens SQLite at startup. A matching cached map is read without a write.
+Missing, outdated or damaged cache content is replaced from the bundle. A storage
+failure leaves the bundle available and offers retry on Map. Activity reports the
+unfinished session without starting tracking. Web uses a bundled preview only.
+
+Automated coverage includes file-backed SQLite reopen, active and paused session
+recovery, read-only cache reuse, damaged cache repair and browser interactions
+with non-local HTTP requests blocked. Local dependency validation used Expo offline
+mode. Web and iOS exports are bundles only.
+
+Physical iPhone checks remain open under #11. Open the app and wait for OFFLINE MAP.
+Turn on Airplane Mode, fully close and reopen the app, zoom and search the map,
+then check Activity. Restore connectivity afterwards. Record any storage warning
+without sharing personal data. A cached map can be rebuilt, so seeing it alone
+does not prove persistence. Engineering must independently verify native foreign
+keys and unchanged stored data across restart with synthetic test data. If Expo Go
+cannot reload its development bundle offline, record this separately.

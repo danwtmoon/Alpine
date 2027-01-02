@@ -2,6 +2,7 @@ import { DarkTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-r
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { Screen, ScreenHeader, screenText } from '@/components/Screen';
+import { OfflineProvider } from '@/components/OfflineProvider';
 import { Panel } from '@/components/Panel';
 import { colors, radii, spacing } from '@/theme/tokens';
 
@@ -22,7 +23,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={alpineTheme}>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'none' }} />
+      <OfflineProvider>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'none' }} />
+      </OfflineProvider>
     </ThemeProvider>
   );
 }

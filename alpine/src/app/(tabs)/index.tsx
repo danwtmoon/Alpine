@@ -2,10 +2,14 @@ import Feather from '@expo/vector-icons/Feather';
 import { Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView from '@/maps/MapView';
-import { hasResortData, resortPack } from '@/maps/resort';
+import { useOffline } from '@/components/OfflineProvider';
+import { hasResortData, resortPack as bundled } from '@/maps/resort';
 import { colors, spacing, radii } from '@/theme/tokens';
 
 export default function MapScreen() {
+  const { state, retry } = useOffline();
+  const resortPack = state.status === 'ready' ? state.pack : bundled;
+  const badge = state.status === 'ready' ? 'OFFLINE MAP' : 'BUNDLED MAP';
   const { height }=useWindowDimensions();
   const compact=height<760;
   const timestamp=resortPack.source.timestamp;
@@ -15,10 +19,20 @@ export default function MapScreen() {
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Text style={styles.brand} accessibilityLabel="Alpine">ALPINE</Text>
-          <View style={styles.badge}><Feather name={hasResortData?'database':'alert-circle'} color={hasResortData?colors.accent:colors.notice} size={13}/><Text style={styles.badgeText}>{hasResortData?'BUNDLED MAP':'DATA MISSING'}</Text></View>
+          <View style={styles.badge}><Feather name={hasResortData?'database':'alert-circle'} color={hasResortData?colors.accent:colors.notice} size={13}/><Text style={styles.badgeText}>{hasResortData?badge:'DATA MISSING'}</Text></View>
         </View>
         <Text accessibilityRole="header" style={styles.resort}>{resortPack.resort.name}</Text>
         <Text style={styles.region}>{resortPack.resort.region} · Resort map</Text>
+        {state.status === 'loading' && <Text style={styles.region}>Checking local storage…</Text>}
+        {state.status === 'unsupported' && <Text style={styles.region}>Map preview · Session storage unavailable</Text>}
+        {state.status === 'error' && (
+          <Pressable accessibilityRole="button" onPress={retry} style={styles.retry}>
+            <Text style={styles.warning}>Local storage unavailable. Tap to retry.</Text>
+          </Pressable>
+        )}
+        {state.status === 'ready' && state.session && (
+          <Text style={styles.warning}>Recovered {state.session.state} session · Tracking is off</Text>
+        )}
       </View>
       {hasResortData ? <MapView pack={resortPack}/> : <View style={styles.unavailable}>
         <Feather name="map" size={40} color={colors.muted}/>
@@ -40,6 +54,7 @@ const styles=StyleSheet.create({
   safe:{flex:1,backgroundColor:colors.background},
   page:{flex:1,width:'100%',maxWidth:700,alignSelf:'center',paddingHorizontal:spacing.md,paddingTop:spacing.sm,paddingBottom:spacing.xs,gap:spacing.sm},
   compact:{paddingTop:spacing.xs,gap:spacing.xs},
+  retry:{minHeight:44,justifyContent:'center'},
   header:{gap:2,paddingHorizontal:spacing.xs},
   titleRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
   brand:{color:colors.accent,fontSize:12,fontWeight:'800',letterSpacing:3},
